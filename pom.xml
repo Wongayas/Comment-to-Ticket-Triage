@@ -79,6 +79,11 @@
                 <artifactId>huggingface-lib</artifactId>
                 <version>0.0.3</version> <!-- Check for the latest version -->
             </dependency>
+            <dependency>
+                <groupId>io.github.cdimascio</groupId>
+                <artifactId>dotenv-java</artifactId>
+                <version>${dotenv-java.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 

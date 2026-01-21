@@ -9,11 +9,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
-import java.net.http.HttpClient;
-
 @Slf4j
 @Service
 public class HuggingFaceService {
+
     @Value("${huggingface.chat.api-key}")
     private String apiKey;
     @Value("${huggingface.chat.url}")
