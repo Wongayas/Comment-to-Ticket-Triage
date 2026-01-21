@@ -1,0 +1,53 @@
+package org.example.ibm_project.service;
+
+import lombok.RequiredArgsConstructor;
+import org.example.ibm_project.database.entity.CommentEntity;
+import org.example.ibm_project.database.entity.TicketEntity;
+import org.example.ibm_project.database.repository.CommentRepository;
+import org.example.ibm_project.database.repository.TicketRepository;
+import org.example.ibm_project.dto.CommentDto;
+import org.example.ibm_project.dto.TicketDto;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class CommentService {
+    private final CommentRepository commentsRepository;
+    private final TicketRepository ticketRepository;
+
+    public List<CommentDto> getAllComments() {
+        return commentsRepository.findAll()
+                .stream()
+                .map(CommentEntity -> CommentDto.builder()
+                        .title(CommentEntity.getTitle())
+                        .comment(CommentEntity.getComment())
+                        .build())
+                .toList();
+    }
+
+    public void saveComment(CommentDto commentDto) {
+        commentsRepository.save(new CommentEntity(commentDto.title(), commentDto.comment()));
+    }
+
+    public List<TicketDto> getAllTickets() {
+        return ticketRepository.findAll().stream().map(TicketEntity -> TicketDto.builder()
+                .title(TicketEntity.getTitle())
+                .summary(TicketEntity.getSummary())
+                .priority(TicketEntity.getPriority())
+                .category(TicketEntity.getCategory())
+                .build()
+        ).toList();
+    }
+
+    public TicketDto getTicketById(int ticketId) {
+        TicketEntity requiredTicket = ticketRepository.findById(ticketId).orElseThrow(() -> new RuntimeException("ticket id not found"));
+        return TicketDto.builder().category(requiredTicket.getCategory())
+                .title(requiredTicket.getTitle())
+                .priority(requiredTicket.getPriority())
+                .summary(requiredTicket.getSummary())
+                .build();
+    }
+}
+

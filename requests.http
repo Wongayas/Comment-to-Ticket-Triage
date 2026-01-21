@@ -1,0 +1,16 @@
+### GET request to example server
+GET http://localhost:8080/comments
+
+###
+POST http://localhost:8080/comments
+Content-Type: application/json
+
+{
+  "title" : "Bad Gooning",
+  "comment": "My gooning experience was hindered by the absurd amount of kids"
+}
+###
+GET http://localhost:8080/ai/generate
+
+
+
