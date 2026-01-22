@@ -1,52 +1,44 @@
-    package org.example.ibm_project.controller;
+package org.example.ibm_project.controller;
 
-    import lombok.RequiredArgsConstructor;
-    import lombok.extern.slf4j.Slf4j;
-    import org.example.ibm_project.dto.CommentDto;
-    import org.example.ibm_project.dto.TicketDto;
-    import org.example.ibm_project.service.CommentService;
-    import org.example.ibm_project.service.HuggingFaceService;
-    import org.springframework.web.bind.annotation.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.example.ibm_project.dto.CommentDto;
+import org.example.ibm_project.dto.TicketDto;
+import org.example.ibm_project.service.CommentService;
+import org.example.ibm_project.service.DecisionMaker;
+import org.springframework.web.bind.annotation.*;
 
-    import java.util.List;
-    import java.util.Map;
+import java.util.List;
 
-    @Slf4j
-    @RestController
-    @RequiredArgsConstructor
-    public class CommentsController {
+@Slf4j
+@RestController
+@RequiredArgsConstructor
+public class CommentsController {
 
-        private final CommentService commentService;
-        private final HuggingFaceService huggingFaceService;
+    private final CommentService commentService;
+    private final DecisionMaker decisionMaker;
 
-        @GetMapping("/ai/generate")
-        public Map generate(@RequestParam(value = "message", defaultValue = "Tell me a joke") String message) {
-            return Map.of("generation", huggingFaceService.analyzeComments(message));
-        }
-
-        @GetMapping("/comments")
-        public List<CommentDto> comments() {
-            log.info("comments");
-            return commentService.getAllComments();
-        }
-
-        @PostMapping("/comments")
-        public String comments(@RequestBody CommentDto comment) {
-            commentService.saveComment(comment);
-            log.info("saved a comment");
-            return "comments";
-        }
-
-        @GetMapping("/tickets")
-        public List<TicketDto> tickets() {
-            log.info("tickets");
-            return commentService.getAllTickets();
-        }
-
-        @GetMapping("/tickets/{ticketId}")
-        public String tickets(@PathVariable String ticketId) {
-            log.info("received a ticket {}", ticketId);
-            return "tickets";
-        }
+    @GetMapping("/comments")
+    public List<CommentDto> comments() {
+        log.info("comments");
+        return commentService.getAllComments();
     }
+
+    @PostMapping("/comments")
+    public Object comments(@RequestBody CommentDto comment) {
+        return decisionMaker.decisionMakerHelper(comment);
+    }
+
+    @GetMapping("/tickets")
+    public List<TicketDto> tickets() {
+        log.info("tickets");
+        return commentService.getAllTickets();
+    }
+
+    @GetMapping("/tickets/{ticketId}")
+    public TicketDto tickets(@PathVariable int ticketId) {
+        log.info("received a ticket {}", ticketId);
+        return commentService.getTicketById(ticketId);
+    }
+}
 

@@ -8,6 +8,7 @@ import org.example.ibm_project.database.repository.TicketRepository;
 import org.example.ibm_project.dto.CommentDto;
 import org.example.ibm_project.dto.TicketDto;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -27,12 +28,21 @@ public class CommentService {
                 .toList();
     }
 
+    @Transactional
     public void saveComment(CommentDto commentDto) {
         commentsRepository.save(new CommentEntity(commentDto.title(), commentDto.comment()));
     }
 
+    @Transactional
+    public void saveTicket(TicketDto ticketDto) {
+        ticketRepository.save(new TicketEntity(ticketDto.title(), ticketDto.category(), ticketDto.priority(), ticketDto.summary()));
+    }
+
     public List<TicketDto> getAllTickets() {
-        return ticketRepository.findAll().stream().map(TicketEntity -> TicketDto.builder()
+        return ticketRepository.findAll()
+                .stream()
+                .map(TicketEntity -> TicketDto.builder()
+                .id(TicketEntity.getTicketId())
                 .title(TicketEntity.getTitle())
                 .summary(TicketEntity.getSummary())
                 .priority(TicketEntity.getPriority())
@@ -42,11 +52,13 @@ public class CommentService {
     }
 
     public TicketDto getTicketById(int ticketId) {
-        TicketEntity requiredTicket = ticketRepository.findById(ticketId).orElseThrow(() -> new RuntimeException("ticket id not found"));
-        return TicketDto.builder().category(requiredTicket.getCategory())
-                .title(requiredTicket.getTitle())
-                .priority(requiredTicket.getPriority())
-                .summary(requiredTicket.getSummary())
+        TicketEntity ticket = ticketRepository.findById(ticketId).orElseThrow(() -> new RuntimeException("ticket id not found"));
+        return TicketDto.builder()
+                .id(ticket.getTicketId())
+                .category(ticket.getCategory())
+                .title(ticket.getTitle())
+                .priority(ticket.getPriority())
+                .summary(ticket.getSummary())
                 .build();
     }
 }
