@@ -22,6 +22,7 @@ public class CommentService {
         return commentsRepository.findAll()
                 .stream()
                 .map(CommentEntity -> CommentDto.builder()
+                        .id(CommentEntity.getCommentId())
                         .title(CommentEntity.getTitle())
                         .comment(CommentEntity.getComment())
                         .build())
@@ -29,13 +30,13 @@ public class CommentService {
     }
 
     @Transactional
-    public void saveComment(CommentDto commentDto) {
-        commentsRepository.save(new CommentEntity(commentDto.title(), commentDto.comment()));
+    public CommentEntity saveComment(CommentDto commentDto) {
+        return commentsRepository.save(new CommentEntity(commentDto.title(), commentDto.comment()));
     }
 
     @Transactional
-    public void saveTicket(TicketDto ticketDto) {
-        ticketRepository.save(new TicketEntity(ticketDto.title(), ticketDto.category(), ticketDto.priority(), ticketDto.summary()));
+    public TicketEntity saveTicket(TicketDto ticketDto) {
+        return ticketRepository.save(new TicketEntity(ticketDto.title(), ticketDto.category(), ticketDto.priority(), ticketDto.summary()));
     }
 
     public List<TicketDto> getAllTickets() {

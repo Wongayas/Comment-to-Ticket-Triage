@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.example.ibm_project.database.entity.CommentEntity;
+import org.example.ibm_project.database.entity.TicketEntity;
 import org.example.ibm_project.dto.CommentDto;
 import org.example.ibm_project.dto.TicketDto;
 import org.springframework.stereotype.Service;
@@ -21,22 +23,31 @@ public class DecisionMaker {
             String response = huggingFaceService.analyzeComments(message);
             System.out.println(response);
             JsonNode jsonNode = objectMapper.readTree(response);
-            String function = jsonNode
-                    .get("function").asText();
+            String function = jsonNode.get("function").asText();
             System.out.println(function);
             JsonNode objectString = jsonNode.get("args");
 
             if (function.equals("saveComment")) {
                 CommentDto commentDto = objectMapper.treeToValue(objectString, CommentDto.class);
-                commentService.saveComment(commentDto);
+                CommentEntity commentEntity = commentService.saveComment(commentDto);
                 log.info("Saved comment successfully. Function saveComment");
-                return commentDto;
+                return CommentDto.builder()
+                        .id(commentEntity.getCommentId())
+                        .title(commentEntity.getTitle())
+                        .comment(commentEntity.getComment())
+                        .build();
             }
             else {
                 TicketDto ticketDto = objectMapper.treeToValue(objectString, TicketDto.class);
-                commentService.saveTicket(ticketDto);
+                TicketEntity ticketEntity = commentService.saveTicket(ticketDto);
                 log.info("Saved ticket successfully. Function saveTicket");
-                return ticketDto;
+                return TicketDto.builder()
+                        .id(ticketEntity.getTicketId())
+                        .title(ticketEntity.getTitle())
+                        .summary(ticketEntity.getSummary())
+                        .category(ticketEntity.getCategory())
+                        .priority(ticketEntity.getPriority())
+                        .build();
             }
         }catch(Exception e){
             e.printStackTrace();
