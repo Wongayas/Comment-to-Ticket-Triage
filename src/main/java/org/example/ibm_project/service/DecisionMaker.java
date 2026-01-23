@@ -8,6 +8,7 @@ import org.example.ibm_project.database.entity.CommentEntity;
 import org.example.ibm_project.database.entity.TicketEntity;
 import org.example.ibm_project.dto.CommentDto;
 import org.example.ibm_project.dto.TicketDto;
+import org.example.ibm_project.error.exception.FieldIsEmptyException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -19,7 +20,10 @@ public class DecisionMaker {
     public static final ObjectMapper objectMapper = new ObjectMapper();
 
     public Object decisionMakerHelper(CommentDto message) {
-        try{
+        try {
+            if (message.comment().isEmpty() || message.title().isEmpty()) {
+                throw new FieldIsEmptyException();
+            }
             String response = huggingFaceService.analyzeComments(message);
             System.out.println(response);
             JsonNode jsonNode = objectMapper.readTree(response);
@@ -36,8 +40,7 @@ public class DecisionMaker {
                         .title(commentEntity.getTitle())
                         .comment(commentEntity.getComment())
                         .build();
-            }
-            else {
+            } else {
                 TicketDto ticketDto = objectMapper.treeToValue(objectString, TicketDto.class);
                 TicketEntity ticketEntity = commentService.saveTicket(ticketDto);
                 log.info("Saved ticket successfully. Function saveTicket");
@@ -49,10 +52,8 @@ public class DecisionMaker {
                         .priority(ticketEntity.getPriority())
                         .build();
             }
-        }catch(Exception e){
-            e.printStackTrace();
-            log.error("save comment failed");
-            return null;
+        } catch (Exception e) {
+            throw new FieldIsEmptyException();
         }
     }
 }
