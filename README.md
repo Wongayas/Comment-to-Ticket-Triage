@@ -68,6 +68,7 @@ spring.ai.huggingface.chat.api-key=${HUGGINGFACE_TOKEN}
 spring.ai.model.chat=meta-llama/Llama-3.1-8B-Instruct:novita`
 # Usage
 Send a JSON payload to classify a comment:
+
 `{
 "title": "High delay",
 "comment": "Everything feels so slow"
