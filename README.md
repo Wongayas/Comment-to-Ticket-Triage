@@ -39,7 +39,7 @@ cd <your-project-folder>`
 
 Create a .env file in the root of your project and add your HuggingFace API key:
 
-`HUGGINGFACE_API_KEY=<YOUR_API_KEY>`
+`HUGGINGFACE_TOKEN=<YOUR_API_KEY>`
 
 
 Build the project:
