@@ -64,8 +64,9 @@ public class HuggingFaceService {
                 Decide whether this message should be saved as a normal comment or turned into a ticket.
                 
                 - If it should be a ticket, define properties such as:
-                  category - choose from: bug / feature / billing / account / other(DO NOT MAKE YOUR OWN CATEGORIES),
-                  priority - choose from: low / medium / high
+                  title - the title you think would be appropriate for the ticket.
+                  category - choose from: bug / feature / billing / account / other (DO NOT MAKE YOUR OWN CATEGORIES).
+                  priority - choose from: low / medium / high.
                   summary - a short summary based on the comment from the CommentDto.
                   Create a TicketDto JSON such as:
                   {
