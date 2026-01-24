@@ -2,7 +2,8 @@ package org.example.ibm_project.controller;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.ibm_project.dto.CommentDto;
+import org.example.ibm_project.dto.InputCommentDto;
+import org.example.ibm_project.dto.OutputCommentDto;
 import org.example.ibm_project.dto.TicketDto;
 import org.example.ibm_project.service.CommentService;
 import org.example.ibm_project.service.DecisionMaker;
@@ -19,13 +20,13 @@ public class CommentsController {
     private final DecisionMaker decisionMaker;
 
     @GetMapping("/comments")
-    public List<CommentDto> comments() {
+    public List<OutputCommentDto> comments() {
         log.info("comments");
         return commentService.getAllComments();
     }
 
     @PostMapping("/comments")
-    public Object comments(@RequestBody CommentDto comment) {
+    public Object comments(@RequestBody InputCommentDto comment) {
         return decisionMaker.decisionMakerHelper(comment);
     }
 

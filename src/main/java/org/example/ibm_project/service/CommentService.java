@@ -5,7 +5,8 @@ import org.example.ibm_project.database.entity.CommentEntity;
 import org.example.ibm_project.database.entity.TicketEntity;
 import org.example.ibm_project.database.repository.CommentRepository;
 import org.example.ibm_project.database.repository.TicketRepository;
-import org.example.ibm_project.dto.CommentDto;
+import org.example.ibm_project.dto.InputCommentDto;
+import org.example.ibm_project.dto.OutputCommentDto;
 import org.example.ibm_project.dto.TicketDto;
 import org.example.ibm_project.error.exception.ListIsEmptyException;
 import org.example.ibm_project.error.exception.TicketDoesntExistException;
@@ -20,10 +21,10 @@ public class CommentService {
     private final CommentRepository commentsRepository;
     private final TicketRepository ticketRepository;
 
-    public List<CommentDto> getAllComments() {
-        List<CommentDto> commentsDtos = commentsRepository.findAll()
+    public List<OutputCommentDto> getAllComments() {
+        List<OutputCommentDto> commentsDtos = commentsRepository.findAll()
                 .stream()
-                .map(CommentEntity -> CommentDto.builder()
+                .map(CommentEntity -> OutputCommentDto.builder()
                         .id(CommentEntity.getCommentId())
                         .title(CommentEntity.getTitle())
                         .comment(CommentEntity.getComment())
@@ -36,8 +37,8 @@ public class CommentService {
     }
 
     @Transactional
-    public CommentEntity saveComment(CommentDto commentDto) {
-        return commentsRepository.save(new CommentEntity(commentDto.title(), commentDto.comment()));
+    public CommentEntity saveComment(InputCommentDto inputCommentDto) {
+        return commentsRepository.save(new CommentEntity(inputCommentDto.title(), inputCommentDto.comment()));
     }
 
     @Transactional

@@ -6,7 +6,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.ibm_project.database.entity.CommentEntity;
 import org.example.ibm_project.database.entity.TicketEntity;
-import org.example.ibm_project.dto.CommentDto;
+import org.example.ibm_project.dto.InputCommentDto;
+import org.example.ibm_project.dto.OutputCommentDto;
 import org.example.ibm_project.dto.TicketDto;
 import org.example.ibm_project.error.exception.FieldIsEmptyException;
 import org.springframework.stereotype.Service;
@@ -19,7 +20,7 @@ public class DecisionMaker {
     private final HuggingFaceService huggingFaceService;
     public static final ObjectMapper objectMapper = new ObjectMapper();
 
-    public Object decisionMakerHelper(CommentDto message) {
+    public Object decisionMakerHelper(InputCommentDto message) {
         try {
             if (message.comment().isEmpty() || message.title().isEmpty()) {
                 throw new FieldIsEmptyException();
@@ -28,14 +29,13 @@ public class DecisionMaker {
             System.out.println(response);
             JsonNode jsonNode = objectMapper.readTree(response);
             String function = jsonNode.get("function").asText();
-            System.out.println(function);
             JsonNode objectString = jsonNode.get("args");
 
             if (function.equals("saveComment")) {
-                CommentDto commentDto = objectMapper.treeToValue(objectString, CommentDto.class);
-                CommentEntity commentEntity = commentService.saveComment(commentDto);
+                InputCommentDto inputCommentDto = objectMapper.treeToValue(objectString, InputCommentDto.class);
+                CommentEntity commentEntity = commentService.saveComment(inputCommentDto);
                 log.info("Saved comment successfully. Function saveComment");
-                return CommentDto.builder()
+                return OutputCommentDto.builder()
                         .id(commentEntity.getCommentId())
                         .title(commentEntity.getTitle())
                         .comment(commentEntity.getComment())

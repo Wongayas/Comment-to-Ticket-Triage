@@ -3,7 +3,7 @@ package org.example.ibm_project.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
-import org.example.ibm_project.dto.CommentDto;
+import org.example.ibm_project.dto.InputCommentDto;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -18,12 +18,14 @@ public class HuggingFaceService {
     private String apiKey;
     @Value("${spring.ai.huggingface.chat.url}")
     private String chatUrl;
+    @Value("${spring.ai.model.chat}")
+    private String modelChat;
 
 
-    public String analyzeComments(CommentDto commentDto) {
+    public String analyzeComments(InputCommentDto inputCommentDto) {
         try {
             ObjectMapper objectMapper = new ObjectMapper();
-            String payload = getPayload(objectMapper.writeValueAsString(commentDto));
+            String payload = getPayload(objectMapper.writeValueAsString(inputCommentDto));
             ResponseEntity<String> response = RestClient.create().post()
                     .uri(chatUrl)
                     .header("Authorization", "Bearer " + apiKey)
@@ -51,9 +53,8 @@ public class HuggingFaceService {
         }
     }
 
-    private static String getPayload(String message) {
+    private String getPayload(String message) {
         String context = """
-                IMPORTANT: You must respond with ONLY valid JSON. No markdown, no explanation. Return ONLY JSON. No markdown. No backticks
                 You are an AI assistant. You receive messages as CommentDto:
                 {
                   "title": "...",
@@ -63,7 +64,7 @@ public class HuggingFaceService {
                 Decide whether this message should be saved as a normal comment or turned into a ticket.
                 
                 - If it should be a ticket, define properties such as:
-                  category - choose from: bug / feature / billing / account / other,
+                  category - choose from: bug / feature / billing / account / other(DO NOT MAKE YOUR OWN CATEGORIES),
                   priority - choose from: low / medium / high
                   summary - a short summary based on the comment from the CommentDto.
                   Create a TicketDto JSON such as:
@@ -83,21 +84,22 @@ public class HuggingFaceService {
                   "args": { "title": "...", "comment": "..." }
                 }
                 
-                If you used saveTicket(TicketDto), return JSON like::
+                If you used saveTicket(TicketDto), return JSON like:
                 {
                   "function": "saveTicket",
                   "args": { "title": "...", "category": "...", "priority": "...", "summary": "..." }
                 }
+                IMPORTANT: You must respond with ONLY valid JSON. No markdown, no explanation. Return ONLY JSON. No markdown. No backticks
                 """;
         return """
                 {
-                  "model": "zai-org/GLM-4.7-Flash:novita",
+                  "model": "%s",
                   "messages": [
                     {"role": "system", "content": "%s"},
                     { "role": "user", "content": "%s" }
                   ]
                 }
-                """.formatted(escapeString(context), escapeString(message));
+                """.formatted(modelChat,escapeString(context), escapeString(message));
     }
 
     private static String escapeString(String input) {
