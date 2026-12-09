@@ -4,16 +4,23 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.example.ibm_project.dto.InputCommentDto;
+import org.example.ibm_project.error.exception.HuggingFaceException;
+import org.example.ibm_project.error.exception.InvalidResponseException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
 public class HuggingFaceService {
-
+    private final RestClient restClient;
+    private final ObjectMapper objectMapper;
     @Value("${spring.ai.huggingface.chat.api-key}")
     private String apiKey;
     @Value("${spring.ai.huggingface.chat.url}")
@@ -21,92 +28,92 @@ public class HuggingFaceService {
     @Value("${spring.ai.model.chat}")
     private String modelChat;
 
+    public HuggingFaceService(
+            RestClient.Builder builder,
+            ObjectMapper objectMapper) {
+        this.restClient = builder.build();
+        this.objectMapper = objectMapper;
+    }
+
 
     public String analyzeComments(InputCommentDto inputCommentDto) {
         try {
-            ObjectMapper objectMapper = new ObjectMapper();
-            String payload = getPayload(objectMapper.writeValueAsString(inputCommentDto));
-            ResponseEntity<String> response = RestClient.create().post()
+            Map<String, Object> payload = Map.of(
+                    "model", modelChat,
+                    "messages", List.of(
+                            Map.of(
+                                    "role", "system",
+                                    "content", getSystemPrompt()
+                            ),
+                            Map.of(
+                                    "role", "user",
+                                    "content", objectMapper.writeValueAsString(inputCommentDto)
+                            )
+                    ),
+                    "temperature", 0
+            );
+            //String payload2 = getPayload(objectMapper.writeValueAsString(inputCommentDto));
+            String response = restClient.post()
                     .uri(chatUrl)
                     .header("Authorization", "Bearer " + apiKey)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(payload)
                     .retrieve()
-                    .toEntity(String.class);
-            if (response.getStatusCode().value() == 200) {
-                JsonNode node = objectMapper.readTree(response.getBody());
-                return node.path("choices")
-                        .get(0)
-                        .path("message")
-                        .path("content")
-                        .asText();
-            } else if (response.getStatusCode().value() == 503) {
-                log.warn("Model is loading, please retry");
-                return "Model loading - please retry in 20 seconds";
-            } else {
-                log.error("Error from HuggingFace: {}", response.getBody());
-                return "Error analyzing comment";
+                    .onStatus(HttpStatusCode::isError, (request, responseBody) -> {
+                        String errorBody = new String(
+                                responseBody.getBody().readAllBytes(),
+                                StandardCharsets.UTF_8
+                        );
+
+                        System.err.println("HF status: " + responseBody.getStatusCode());
+                        System.err.println("HF error: " + errorBody);
+
+                        throw new HuggingFaceException(
+                                "HuggingFace error: " + errorBody
+                        );
+                    })
+                    .body(String.class);
+            JsonNode node = objectMapper.readTree(response);
+            JsonNode content = node.path("choices")
+                    .get(0)
+                    .path("message")
+                    .path("content");
+            if (!content.isTextual() || content.asText().isEmpty()) {
+                throw new InvalidResponseException("HuggingFace returned an empty response");
             }
+            return content.asText();
+        } catch (HuggingFaceException exception) {
+            throw exception;
         } catch (Exception e) {
-            e.printStackTrace();
-            return "Error from HuggingFace";
+            throw new HuggingFaceException("Failed to communicate with Hugging Face",
+                    e);
         }
     }
 
-    private String getPayload(String message) {
-        String context = """
-                You are an AI assistant. You receive messages as CommentDto:
-                {
-                  "title": "...",
-                  "comment": "..."
-                }
-                
-                Decide whether this message should be saved as a normal comment or turned into a ticket.
-                
-                - If it should be a ticket, define properties such as:
-                  title - the title you think would be appropriate for the ticket.
-                  category - choose from: bug / feature / billing / account / other (DO NOT MAKE YOUR OWN CATEGORIES).
-                  priority - choose from: low / medium / high.
-                  summary - a short summary based on the comment from the CommentDto.
-                  Create a TicketDto JSON such as:
-                  {
-                    "title": "...",
-                    "category": "...",
-                    "priority": "...",
-                    "summary": "..."
-                  }
-                  Call `saveTicket(TicketDto)`.
-                - Otherwise, call `saveComment(CommentDto)`
-                
-                If you used the function `saveComment(CommentDto)`, return JSON like:
-                
-                {
-                  "function": "saveComment",
-                  "args": { "title": "...", "comment": "..." }
-                }
-                
-                If you used saveTicket(TicketDto), return JSON like:
-                {
-                  "function": "saveTicket",
-                  "args": { "title": "...", "category": "...", "priority": "...", "summary": "..." }
-                }
-                IMPORTANT: You must respond with ONLY valid JSON. No markdown, no explanation. Return ONLY JSON. No markdown. No backticks
-                """;
+    private String getSystemPrompt() {
         return """
+                You are a customer support ticket classification system.
+                
+                Analyze the following customer comment.
+                
+                If it requires a support ticket, return:
                 {
-                  "model": "%s",
-                  "messages": [
-                    {"role": "system", "content": "%s"},
-                    { "role": "user", "content": "%s" }
-                  ]
+                "function": "saveTicket",
+                "title": "...",
+                "category": "bug|feature|billing|account|other",
+                "priority": "low|medium|high",
+                "summary": "..."
                 }
-                """.formatted(modelChat,escapeString(context), escapeString(message));
-    }
-
-    private static String escapeString(String input) {
-        return input
-                .replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n");
+                
+                Otherwise, return:
+                {
+                "function": "saveComment"
+                }
+                
+                Return ONLY valid JSON. Do not include markdown or explanations.
+                
+                Customer comment:
+                {{comment}}
+                """;
     }
 }

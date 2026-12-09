@@ -8,7 +8,6 @@ import org.example.ibm_project.database.repository.TicketRepository;
 import org.example.ibm_project.dto.InputCommentDto;
 import org.example.ibm_project.dto.OutputCommentDto;
 import org.example.ibm_project.dto.TicketDto;
-import org.example.ibm_project.error.exception.ListIsEmptyException;
 import org.example.ibm_project.error.exception.TicketDoesntExistException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +21,7 @@ public class CommentService {
     private final TicketRepository ticketRepository;
 
     public List<OutputCommentDto> getAllComments() {
-        List<OutputCommentDto> commentsDtos = commentsRepository.findAll()
+        return commentsRepository.findAll()
                 .stream()
                 .map(CommentEntity -> OutputCommentDto.builder()
                         .id(CommentEntity.getCommentId())
@@ -30,10 +29,6 @@ public class CommentService {
                         .comment(CommentEntity.getComment())
                         .build())
                 .toList();
-        if (commentsDtos.isEmpty()) {
-            throw new ListIsEmptyException();
-        }
-        return commentsDtos;
     }
 
     @Transactional
@@ -42,12 +37,13 @@ public class CommentService {
     }
 
     @Transactional
-    public TicketEntity saveTicket(TicketDto ticketDto) {
+    public TicketEntity saveTicket(TicketDto ticketDto, InputCommentDto commentDto) {
+        commentsRepository.save(new CommentEntity(ticketDto.title(), commentDto.comment()));
         return ticketRepository.save(new TicketEntity(ticketDto.title(), ticketDto.category(), ticketDto.priority(), ticketDto.summary()));
     }
 
     public List<TicketDto> getAllTickets() {
-        List<TicketDto> ticketDtos = ticketRepository.findAll()
+        return ticketRepository.findAll()
                 .stream()
                 .map(TicketEntity -> TicketDto.builder()
                         .id(TicketEntity.getTicketId())
@@ -57,10 +53,6 @@ public class CommentService {
                         .category(TicketEntity.getCategory())
                         .build()
                 ).toList();
-        if (ticketDtos.isEmpty()) {
-            throw new ListIsEmptyException();
-        }
-        return ticketDtos;
     }
 
     public TicketDto getTicketById(int ticketId) {
