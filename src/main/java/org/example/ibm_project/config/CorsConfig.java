@@ -17,7 +17,7 @@ public class CorsConfig {
 
                 registry.addMapping("/**")
                         .allowedOrigins(
-                                "http://localhost:5173"
+                                "https://comment-ticket-triage-frontend.vercel.app"
                         )
                         .allowedMethods(
                                 "GET",
