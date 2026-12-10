@@ -17,6 +17,7 @@ public class TicketEntity {
     private String title;
     private String category;
     private String priority;
+    @Column(length = 1000)
     private String summary;
 
     public TicketEntity(String title, String category, String priority, String summary) {
