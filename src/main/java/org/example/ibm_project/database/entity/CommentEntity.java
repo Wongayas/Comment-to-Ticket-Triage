@@ -15,6 +15,7 @@ public class CommentEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int commentId;
     private String title;
+    @Column(columnDefinition = "TEXT")
     private String comment;
 
     public  CommentEntity(String title,String comment)

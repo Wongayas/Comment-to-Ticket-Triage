@@ -1,119 +1,161 @@
 # Comment-to-Ticket-Triage
-A fictional platform that collects user comments. Some comments are just compliments, but others are real issues that should become support tickets.
-# Table of Contents
-1. [Features](#features)
-2. [Tech Stack](#tech-stack)
-3. [Getting Started](#getting-started)
-4. [Configuration](#configuration)
-5. [Usage](#usage)
-6. [Database](#database)
-7. [Swagger UI](#swagger-ui)
-# Features
-Classifies user comments as Comment or Ticket.
 
-Automatically generates ticket details: category, priority, summary.
+A Spring Boot application that processes user comments and uses AI to distinguish between general feedback and actionable support issues.
 
-Stores all entries in an in-memory H2 database.
+The application automatically classifies incoming comments as either `Comment` or `Ticket`. When a comment is identified as a support issue, AI generates relevant ticket information, including its category, priority, and summary.
 
-Integrates with HuggingFace Inference API for AI-based classification.
+## Features
 
-JSON-only structured output for consistent function calls.
-# Tech Stack
-Backend: Java, Spring Boot
+- **AI-powered classification:** Distinguishes general comments from actionable support tickets.
+- **Automatic ticket generation:** Generates ticket categories, priorities, and concise summaries.
+- **Structured AI responses:** Uses JSON-formatted responses for consistent parsing and processing.
+- **Persistent entities:** Stores comments and tickets using Spring Data JPA.
+- **REST API:** Provides endpoints for submitting comments and retrieving stored comments and tickets.
+- **Interactive API documentation:** Supports endpoint testing through Swagger UI.
 
-Database: H2 (in-memory)
+## Tech Stack
 
-AI Service: HuggingFace Inference API
+| Component | Technology |
+|---|---|
+| Language | Java |
+| Framework | Spring Boot |
+| Database | H2 (in-memory) |
+| Persistence | Spring Data JPA / Hibernate |
+| AI Integration | Hugging Face Inference API |
+| JSON Processing | Jackson |
+| API Documentation | Springdoc OpenAPI / Swagger UI |
+| Logging | SLF4J / Lombok |
 
-JSON Processing: Jackson
+## Getting Started
 
-Logging: Lombok + SLF4J
-# Getting Started
-Installation
+### Prerequisites
+
+- Java 17 or later
+- Maven
+- Hugging Face API token
+
+### Installation
 
 Clone the repository:
 
-`git clone <your-repo-url>
-cd <your-project-folder>`
+```bash
+git clone <your-repo-url>
+cd <your-project-folder>
+```
 
+Create a `.env` file in the project root:
 
-Create a .env file in the root of your project and add your HuggingFace API key:
-
-`HUGGINGFACE_TOKEN=<YOUR_API_KEY>`
-
+```properties
+HUGGINGFACE_TOKEN=<YOUR_API_KEY>
+```
 
 Build the project:
 
-`mvn clean install`
-
+```bash
+mvn clean install
+```
 
 Run the application:
 
-`mvn spring-boot:run`
-# Configuration
-Configure your HuggingFace API and model in application.properties:
+```bash
+mvn spring-boot:run
+```
 
-`spring.config.import= optional:file:.env[.properties]
-spring.main.allow-bean-definition-overriding=true
+The application will start at `http://localhost:8080`.
+
+## Configuration
+
+Configure the Hugging Face integration and database in `application.properties`.
+
+Example configuration:
+
+```properties
+spring.config.import=optional:file:.env[.properties]
+
 spring.datasource.url=jdbc:h2:mem:clientComments
-spring.datasource.driver-class-name= org.h2.Driver
+spring.datasource.driver-class-name=org.h2.Driver
 spring.datasource.username=sa
 spring.datasource.password=
+
 spring.jpa.hibernate.ddl-auto=create-drop
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.dialect= org.hibernate.dialect.H2Dialect
-spring.jpa.properties.hibernate.format_sql= true
+
 spring.ai.huggingface.chat.url=https://router.huggingface.co/v1/chat/completions
 spring.ai.huggingface.chat.api-key=${HUGGINGFACE_TOKEN}
-spring.ai.model.chat=meta-llama/Llama-3.1-8B-Instruct:novita`
-# Usage
-Send a JSON payload to classify a comment:
+spring.ai.model.chat=meta-llama/Llama-3.1-8B-Instruct
+```
 
-`{
-"title": "High delay",
-"comment": "Everything feels so slow"
-}`
+**Note:** The configured Hugging Face model must be available through a provider enabled for your account.
 
-Example responses:
-* saveComment
+## Usage
 
- ` {
+### Submit a comment
+
+Send a POST request to `/comments` with the following JSON payload:
+
+```json
+{
+  "title": "High delay",
+  "comment": "Everything feels so slow"
+}
+```
+
+The application processes the comment and determines whether it should be stored as a regular comment or converted into a support ticket.
+
+### Example responses
+
+**Regular comment:**
+
+```json
+{
   "id": 1,
   "title": "High delay",
   "comment": "Everything feels so slow"
-  }`
-* saveTicket
+}
+```
 
-`  {
+**Generated ticket:**
+
+```json
+{
   "id": 1,
   "title": "Horrible delay",
   "category": "other",
   "priority": "low",
   "summary": "Everything feels slow"
-  }`
-# Database
-H2 is in-memory; data resets on application restart.
+}
+```
 
-Default table mapping uses JPA entities for Comment and Ticket.
+The exact response depends on the AI classification and generated ticket information.
 
-Console is enabled for debugging:
+## API Endpoints
 
-`URL: jdbc:h2:mem:clientComments
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/comments` | Submit a comment for classification |
+| GET | `/comments` | Retrieve all stored comments |
+| GET | `/tickets` | Retrieve all generated tickets |
+| GET | `/tickets/{id}` | Retrieve a ticket by ID |
+
+## Database
+
+The application uses an in-memory H2 database with Spring Data JPA.
+
+- Comment and Ticket entities are persisted using Hibernate.
+- The database is recreated whenever the application restarts.
+- SQL logging can be enabled through `spring.jpa.show-sql`.
+
+H2 Console (if enabled):
+
+```text
+URL: jdbc:h2:mem:clientComments
 Username: sa
-Password: <empty>`
-# API Endpoints
+Password: <empty>
+```
 
+## Swagger UI
 
-POST	/comments	- Send a CommentDto for classification
+Once the application is running, access the interactive API documentation at:
 
-GET	/comments	- Show all saved comments
+[http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
 
-GET	/tickets	- Show all saved tickets
-
-GET	/tickets/{id} - Show a ticket by ID
-# Swagger UI
-You can test all endpoints interactively using Swagger UI. After running the application, visit:
-
-http://localhost:8080/swagger-ui/index.html
-
-This allows you to send requests, see responses, and explore the API without writing any client code.
+Swagger UI allows you to explore available endpoints, submit requests, and inspect API responses without requiring a separate API client.
