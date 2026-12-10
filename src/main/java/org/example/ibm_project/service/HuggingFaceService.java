@@ -52,7 +52,6 @@ public class HuggingFaceService {
                     ),
                     "temperature", 0
             );
-            //String payload2 = getPayload(objectMapper.writeValueAsString(inputCommentDto));
             String response = restClient.post()
                     .uri(chatUrl)
                     .header("Authorization", "Bearer " + apiKey)
