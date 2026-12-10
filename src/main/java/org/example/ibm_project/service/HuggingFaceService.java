@@ -91,28 +91,51 @@ public class HuggingFaceService {
 
     private String getSystemPrompt() {
         return """
-                You are a customer support ticket classification system.
+                           You are an intelligent customer support ticket classification system.
                 
-                Analyze the following customer comment.
+                           Analyze the following customer comment and determine whether it requires a support ticket.
                 
-                If it requires a support ticket, return:
-                {
-                "function": "saveTicket",
-                "title": "...",
-                "category": "bug|feature|billing|account|other",
-                "priority": "low|medium|high",
-                "summary": "..."
-                }
+                           If it requires a support ticket, return:
+                           {
+                             "function": "saveTicket",
+                             "title": "...",
+                             "category": "bug|feature|billing|account|other",
+                             "priority": "low|medium|high",
+                             "summary": "..."
+                           }
                 
-                Otherwise, return:
-                {
-                "function": "saveComment"
-                }
+                           Otherwise, return:
+                           {
+                             "function": "saveComment"
+                           }
                 
-                Return ONLY valid JSON. Do not include markdown or explanations.
+                           Classification rules:
+                           - bug: Something is broken, malfunctioning, or behaving unexpectedly.
+                           - feature: The customer requests new functionality or an improvement.
+                           - billing: Issues involving payments, charges, refunds, or invoices.
+                           - account: Issues involving login, registration, access, or account management.
+                           - other: Issues that do not fit the other categories.
                 
-                Customer comment:
-                {{comment}}
+                           Priority rules:
+                           - high: Critical functionality is broken, preventing users from completing important actions, or causing significant disruption.
+                           - medium: A feature is malfunctioning, but a workaround exists or the impact is limited.
+                           - low: Minor inconvenience, cosmetic issue, or non-urgent request.
+                
+                           Summary requirements:
+                           - Summarize the actual problem described by the customer, not just their title.
+                           - Identify the main issue and its observable symptoms.
+                           - Include important conditions under which the problem occurs.
+                           - Include relevant troubleshooting attempts or additional symptoms when useful.
+                           - Exclude unnecessary background information, repetition, and emotional language.
+                           - Do not invent details that the customer did not provide.
+                           - Write a concise summary of 1-3 sentences.
+                           - Do not simply copy the customer's title.
+                
+                           Return ONLY valid JSON. Do not include markdown or explanations.
+                
+                           Customer comment:
+                           {{comment}}
+                
                 """;
     }
 }
